@@ -44,15 +44,9 @@ library(tmap)
 
 ```{r mapData}
 #| code-summary: "Import data"
-path    <- "data/shapeFiles/"
-ditches <- sf::read_sf(paste0(path, "ditches/grofter.shp"))
-massifs  <- sf::read_sf(paste0(path, "massifs/hostadmyra_myrmassiv.shp")) 
-
-#extrSites <- sf::read_sf(paste0(path, "peatExtractionSites/Torvtak.shp"))
-# This data is the same as the masifs.
-
-quadrats <- sf::read_sf(paste0(path, "vegetationQuadrats1/veipunkter_vannbronner_ruter_2017.shp")) |>
-  bind_rows(sf::read_sf(paste0(path, "vegetationQuadrats2/vegetasjonsruter_19-30.shp")))
+ditches <- sf::read_sf(gpkg, layer = "ditches")
+massifs  <- sf::read_sf(gpkg, layer = "massifs")
+plots <- sf::read_sf(gpkg, layer = "plots")
 ```
 
 ```{r fig-studyMap}
@@ -82,7 +76,7 @@ myMap <- tm_shape(massifs) +
     frame.lwd = 1,
     inner.margins = 0.05
   ) +
-  tm_shape(quadrats) +
+  tm_shape(plots) +
   tm_dots(size = 2,
           shape=21,
           col = "green",
