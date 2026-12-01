@@ -1,10 +1,12 @@
-# Exporting the spatial files
+# Exporting the spatial files {#sec-expSpat}
 
 The spatial files are originally in a shape format. Here I combine them into a single geopackage with five layers.
 
 ```{r}
 library(sf)
 library(tidyverse)
+library(purrr)
+
 # Destination
 gpkg <- "data/spatialData.gpkg"
 ```
@@ -12,7 +14,6 @@ gpkg <- "data/spatialData.gpkg"
 
 ```{r}
 #| eval: false
-library(purrr)
 
 # Find all shapefiles
 shp_files <- list.files(
@@ -23,8 +24,13 @@ shp_files <- list.files(
 )
 
 path    <- "data/shapeFiles/"
-ditches <- sf::read_sf(paste0(path, "ditches/grofter.shp"))
-massifs  <- sf::read_sf(paste0(path, "massifs/hostadmyra_myrmassiv.shp")) 
+ditches <- sf::read_sf(paste0(path, "ditches/grofter.shp")) |> 
+  mutate(Age = case_when(
+    Name == "Nyere" ~ "Recent",
+    Name == "Eldre" ~ "Old",
+    .default = "Peat extraction" )) |>
+      select(-Id, -Name)
+massifs  <- sf::read_sf(paste0(path, "massifs/hostadmyra_myrmassiv.shp")) |> select(-Id) 
 plots <- sf::read_sf(paste0(path,"vegetationQuadrats/waterloggers_Sphagnum_2026.shp")) |>
   select(ID) |>
   bind_rows(sf::read_sf(paste0(path, "vegetationQuadrats/vegetationQuadrats_19_30.shp")) |> select(ID)) |>
