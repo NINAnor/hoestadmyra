@@ -13,6 +13,7 @@ library(readxl)
 library(DT)
 library(ggplot2)
 library(kableExtra)
+library(janitor)
 ```
 
 ## Import and compile data
