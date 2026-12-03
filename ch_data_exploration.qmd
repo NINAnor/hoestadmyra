@@ -13,6 +13,7 @@ library(readxl)
 library(DT)
 library(ggplot2)
 library(kableExtra)
+library(janitor)
 ```
 
 ## Import and compile data
@@ -983,7 +984,7 @@ The distribution of data points across treatments now looks much better as well.
 
 ```{r}
 dat_analysis <- dat_season |>
-  select(ID = ID_char, plot = Plot_no, pin = Pin_no, Treatment, year, date, spring_height_cm = spring, fall_height_cm = fall, growth_cm, species_E, species_W)
+  select(ID = ID_char, plot = Plot_no, pin = Pin_no, pin_position = pinPosition2, disturbance_category = Treatment, year, date, spring_height_cm = spring, fall_height_cm = fall, growth_cm, species_E, species_W)
 glimpse(dat_analysis)
 ```
 
@@ -996,4 +997,67 @@ arrow::write_parquet(dat_analysis, "data/dataset_cleaned.parquet")
 
 ```{r}
 test <- arrow::read_parquet("data/dataset_cleaned.parquet")
+```
+
+
+```{r}
+#| include: false
+#| eval: false
+species_names <- c(
+  ang = "angustifolium",
+  aus = "austinii",
+  bal = "balticum",
+  cus = "cuspidatum",
+  fus = "fuscum",
+  lin = "lindbergii",
+  maj = "majus",
+  med = "medium",
+  pap = "papillosum",
+  rub = "rubellum",
+  ten = "tenellum"
+)
+test |>
+  pivot_longer(
+    cols = starts_with("species"),
+    values_to = "Species"
+  ) |>
+  filter(
+    !is.na(Species),
+    Species != "NA",
+    Species != "dead"
+  ) |>
+  mutate(
+    Species = case_match(
+      Species,
+      "rub/pap" ~ "pap/rub",
+      c("med (bal)", "med/bal") ~ "bal/med",
+      "pap/med" ~ "med/pap",
+      .default = Species
+    )
+  ) |>
+  count(Species) |>
+  arrange(n) |>
+  mutate(Species = fct_inorder(Species)) |>
+  ggplot() +
+  geom_col(
+    aes(x = Species, y = n),
+    fill = "darkkhaki"
+  ) +
+  scale_x_discrete(
+    labels = function(x) str_replace_all(x, species_names)
+  ) +
+  coord_flip() +
+  labs(x = NULL, y = "Frequency") +
+  theme_bw(base_size = 16) +
+  theme(
+    axis.text.y = element_text(face = "italic")
+  )
+ggsave("img/freqplot.png")
+
+```
+
+
+```{r}
+test |> drop_na(growth_cm) |> tabyl(year, pin_position)
+test |> drop_na(growth_cm) |> tabyl(Treatment)
 ```

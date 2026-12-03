@@ -4,12 +4,13 @@ bibliography: references.bib
 
 # Introduction {#intro}
 
-This web page documents the preparation of a data set on the effects of hydrological disturbance on the growth of Sphagnum
-mosses on a Norwegian bog, before uploading it to GBIF.
+This web page documents the preparation of a data set 
+on the effects of hydrological disturbance on the growth of Sphagnum
+mosses on a Norwegian bog.
 
 After this initial introduction chapter, 
-@sec-data-exp goes through the data cleaning and general formatting, 
-and @sec-mapping describes how individual columns in the spreadsheet have been mapped to DwC terms.
+@sec-expSpat prepares the spatial datasets and
+@sec-data-exp goes through the data cleaning and general formatting.
 
 The raw datafiles are found under `data/`and has not been altered. 
 Instead, all data manipulation (formatting, fixing typos, adding metadata etc.) has been 
@@ -23,7 +24,7 @@ gradient analyses of Sphagnum communities.
 @fig-studyMap shows a map of the bog, which is a relatively large ombrotrophic bog previously used for peat 
 extraction, and also drained and used for forest plantations. 
 Sphagnum growth was measured using the cranked wire technique on permanent
-vegetation quadrats (n = 28) from 2017 to 2022 (5 growing seasons). 
+vegetation quadrats (n = 28) from 2017 to 2022 (6 growing seasons). 
 Each vegetation quadrat has 16 points (i.e. pins) and each pin was measured up 
 to 4 times on each sampling occasion (on each side and by different people).
 The first 18 vegetation plots were initiated in 2017 and are paired with 
@@ -44,19 +45,14 @@ library(tmap)
 
 ```{r mapData}
 #| code-summary: "Import data"
-path    <- "data/shapeFiles/"
-ditches <- sf::read_sf(paste0(path, "ditches/grofter.shp"))
-massifs  <- sf::read_sf(paste0(path, "massifs/hostadmyra_myrmassiv.shp")) 
-
-#extrSites <- sf::read_sf(paste0(path, "peatExtractionSites/Torvtak.shp"))
-# This data is the same as the masifs.
-
-quadrats <- sf::read_sf(paste0(path, "vegetationQuadrats1/veipunkter_vannbronner_ruter_2017.shp")) |>
-  bind_rows(sf::read_sf(paste0(path, "vegetationQuadrats2/vegetasjonsruter_19-30.shp")))
+gpkg <- "data/spatialData.gpkg"
+ditches <- sf::read_sf(gpkg, layer = "ditches")
+massifs  <- sf::read_sf(gpkg, layer = "massifs")
+plots <- sf::read_sf(gpkg, layer = "plots")
 ```
 
 ```{r fig-studyMap}
-#| fig-cap: "Map of study area. Green circles are permanent vegetation quadrats. 
+#| fig-cap: "Map of study area. Green circles are permanent vegetation plots. 
 #| The shades of grey indicator different bog massifs.
 #| The coordinate reference system is  UTM-33."
 #| code-summary: "Create map"
@@ -65,16 +61,12 @@ myMap <- tm_shape(massifs) +
   tm_polygons(col = "Name",
               palette = c("grey60", "grey70", "grey80"),
               legend.show=F) +
-  tm_shape(ditches |>
-             mutate("Ditch age" = case_when(
-               Name == "Eldre" ~ "Old",
-               Name == "Nyere" ~ "More recent",
-               .default = "Old"
-             ))) +
-  tm_lines(col = "Ditch age",
+  tm_shape(ditches) +
+  tm_lines(col = "Age",
+           col.legend = tm_legend("Ditch type"),
            lwd=2,
            col.scale = tm_scale_categorical(
-              values = c("red", "orange"),
+              values = c("red", "orange", "yellow"),
           value.na = NA
   )) +
   tm_layout(
@@ -82,7 +74,7 @@ myMap <- tm_shape(massifs) +
     frame.lwd = 1,
     inner.margins = 0.05
   ) +
-  tm_shape(quadrats) +
+  tm_shape(plots) +
   tm_dots(size = 2,
           shape=21,
           col = "green",

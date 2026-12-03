@@ -10,8 +10,8 @@ book:
   repo-actions: [edit]
   chapters:
     - index.qmd
-    - ch_data_exploration.qmd
     - ch_export_spatial.qmd
+    - ch_data_exploration.qmd
 format:
   html: 
     theme: 
