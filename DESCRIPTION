@@ -13,4 +13,5 @@ Imports:
   readxl,
   kableExtra,
   tmap,
-  arrow
+  arrow,
+  janitor

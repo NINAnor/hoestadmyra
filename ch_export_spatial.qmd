@@ -1,9 +1,12 @@
-# Exporting the spatial files
+# Exporting the spatial files {#sec-expSpat}
 
 The spatial files are originally in a shape format. Here I combine them into a single geopackage with five layers.
 
 ```{r}
 library(sf)
+library(tidyverse)
+library(purrr)
+
 # Destination
 gpkg <- "data/spatialData.gpkg"
 ```
@@ -11,7 +14,6 @@ gpkg <- "data/spatialData.gpkg"
 
 ```{r}
 #| eval: false
-library(purrr)
 
 # Find all shapefiles
 shp_files <- list.files(
@@ -21,22 +23,26 @@ shp_files <- list.files(
   recursive = TRUE
 )
 
+path    <- "data/shapeFiles/"
+ditches <- sf::read_sf(paste0(path, "ditches/grofter.shp")) |> 
+  mutate(Age = case_when(
+    Name == "Nyere" ~ "Recent",
+    Name == "Eldre" ~ "Old",
+    .default = "Peat extraction" )) |>
+      select(-Id, -Name)
+massifs  <- sf::read_sf(paste0(path, "massifs/hostadmyra_myrmassiv.shp")) |> select(-Id) 
+plots <- sf::read_sf(paste0(path,"vegetationQuadrats/waterloggers_Sphagnum_2026.shp")) |>
+  select(ID) |>
+  bind_rows(sf::read_sf(paste0(path, "vegetationQuadrats/vegetationQuadrats_19_30.shp")) |> select(ID)) |>
+  st_transform(st_crs(ditches))
 
 # Remove existing file if necessary
 if (file.exists(gpkg)) file.remove(gpkg)
 
-# Write each shapefile as a separate layer
-walk(shp_files, \(file) {
-  layer_name <- tools::file_path_sans_ext(basename(file))
+st_write(ditches, gpkg, layer = "ditches")
+st_write(massifs, gpkg, layer = "massifs")
+st_write(plots, gpkg, layer = "plots")
 
-  st_read(file, quiet = TRUE) |>
-    st_write(
-      gpkg,
-      layer = layer_name,
-      append = FALSE,
-      quiet = TRUE
-    )
-})
 ```
 
 
@@ -46,5 +52,5 @@ st_layers(gpkg)
 
 ```{r}
 #| eval: false
-temp <- sf::read_sf(gpkg, layer = "veipunkter_vannbronner_ruter_2017")
+temp <- sf::read_sf(gpkg, layer = "quadrats")
 ```
