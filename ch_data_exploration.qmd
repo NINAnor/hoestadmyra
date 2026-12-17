@@ -1016,7 +1016,8 @@ test |>
   rowwise() |>
   mutate(date = paste(date, collapse = ";")) |>
   mutate(growth_cm = round(growth_cm, 6)) |>
-  write.table("data/dataset_cleaned.tsv", row.names = F, sep = "\t", quote = F)
+  readr::write_tsv("data/dataset_cleaned.tsv", eol = "\n")
+  
 ```
 
 
